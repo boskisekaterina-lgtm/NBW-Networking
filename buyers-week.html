@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buyers Week — Нетворкинг</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0D1B2A; font-family: 'Inter', -apple-system, sans-serif; }
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: #0D1B2A; }
+  ::-webkit-scrollbar-thumb { background: #ffffff22; border-radius: 2px; }
+  input, textarea, button { font-family: inherit; }
+  input::placeholder, textarea::placeholder { color: #556; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+const { useState } = React;
+
+const ROLES = [
+  { id: "buyer",    label: "Закупщик / Байер",           emoji: "🛒", color: "#4A9FFF", desc: "Ищу новых поставщиков и новинки" },
+  { id: "supplier", label: "Производитель / Поставщик",  emoji: "🏭", color: "#F5C518", desc: "Представляю продукцию, ищу сети" },
+  { id: "wholesale",label: "Оптовик / Дистрибьютор",    emoji: "📦", color: "#E8833A", desc: "Ищу производителей и розницу" },
+  { id: "horeca",   label: "Рестораны / HoReCa",        emoji: "🍽️", color: "#4CAF50", desc: "Ищу продукты и поставщиков для меню" },
+  { id: "b2b",      label: "B2B-услуги / IT",           emoji: "💻", color: "#9C27B0", desc: "Предлагаю решения для торговли" },
+  { id: "seller",   label: "Селлер / ИП",               emoji: "🛍️", color: "#FF5722", desc: "Ищу уникальные товары для маркетплейсов" },
+];
+
+const CATEGORIES = ["Food","Nonfood","Напитки","Сладости","HoReCa","IT-решения","Оборудование","Зоотовары","Услуги","Косметика","Хозтовары"];
+
+const LOCATIONS = [
+  { id:"l1", name:"Зона A — FMCG Экспозиция",    icon:"🏪", color:"#4A9FFF" },
+  { id:"l2", name:"Центр Закупок Сетей™",         icon:"🤝", color:"#F5C518" },
+  { id:"l3", name:"Зона B — Nonfood & IT",        icon:"💡", color:"#E8833A" },
+  { id:"l4", name:"Деловая сцена",                icon:"🎤", color:"#4CAF50" },
+  { id:"l5", name:"Кофе-зона / Нетворкинг",       icon:"☕", color:"#9C27B0" },
+  { id:"l6", name:"Фестивальная площадка",        icon:"🎉", color:"#FF5722" },
+  { id:"l7", name:"Ресторанная зона / HoReCa",    icon:"🍽️", color:"#FF9800" },
+  { id:"l8", name:"Вход / Регистрация",           icon:"📋", color:"#607D8B" },
+];
+
+const TIMES = ["10:00","10:30","11:00","11:30","12:00","12:30","13:00","14:00","14:30","15:00","15:30","16:00","16:30","17:00"];
+
+const DEMO_USERS = [
+  { id:"u1",  name:"Анна Смирнова",    role:"buyer",    company:"Лента Про",          categories:["Food","Напитки"],            goal:"Ищу локальных производителей снеков и напитков для региональной сети", avatar:"АС" },
+  { id:"u2",  name:"Дмитрий Козлов",  role:"supplier", company:"Сибирские Фермы",    categories:["Food"],                      goal:"Представляю молочную продукцию и сыры, ищу выход в федеральные сети", avatar:"ДК" },
+  { id:"u3",  name:"Мария Петрова",   role:"horeca",   company:"Restoria Group",      categories:["Food","Напитки","HoReCa"],   goal:"Обновляем меню — ищем необычные продукты и крафтовые напитки", avatar:"МП" },
+  { id:"u4",  name:"Алексей Чернов",  role:"b2b",      company:"RetailTech Solutions",categories:["IT-решения","Оборудование"], goal:"Представляю кассовое ПО и системы автоматизации для ритейла", avatar:"АЧ" },
+  { id:"u5",  name:"Ольга Фролова",   role:"wholesale",company:"МегаДист",            categories:["Food","Nonfood"],            goal:"Ищем производителей для дистрибуции в СЗФО и Москве", avatar:"ОФ" },
+  { id:"u6",  name:"Сергей Морозов",  role:"supplier", company:"Craft Drinks Lab",    categories:["Напитки"],                  goal:"Крафтовые лимонады и комбуча — ищем HoReCa и сетевую розницу", avatar:"СМ" },
+  { id:"u7",  name:"Ирина Блинова",   role:"buyer",    company:"ВкусВилл Регионы",   categories:["Food","Сладости"],           goal:"Ищу уникальные кондитерские изделия и хлебобулочные новинки", avatar:"ИБ" },
+  { id:"u8",  name:"Павел Нечаев",    role:"seller",   company:"TopSeller Pro",       categories:["Nonfood","Хозтовары"],      goal:"Ищу эксклюзивные товары для Wildberries и Ozon", avatar:"ПН" },
+  { id:"u9",  name:"Наталья Соколова",role:"supplier", company:"EcoBrand",            categories:["Косметика","Услуги"],       goal:"Органическая косметика — ищем аптечные сети и маркетплейсы", avatar:"НС" },
+  { id:"u10", name:"Виктор Громов",   role:"wholesale",company:"ПетроТрейд",         categories:["Food","Напитки","Nonfood"],  goal:"Дистрибьютор СПб — ищем интересный ассортимент для региона", avatar:"ВГ" },
+  { id:"u11", name:"Татьяна Власова", role:"buyer",    company:"Магнит Регион",      categories:["Food","Сладости","Нonfood"], goal:"Категорийный менеджер — ищу локальные бренды и эксклюзив", avatar:"ТВ" },
+  { id:"u12", name:"Роман Зайцев",    role:"b2b",      company:"LogiFlow",           categories:["Услуги","IT-решения"],       goal:"Логистические решения и WMS для склада — предлагаю интеграцию", avatar:"РЗ" },
+];
+
+const COMPAT = {
+  buyer:    ["supplier","wholesale","b2b"],
+  supplier: ["buyer","wholesale","horeca","seller"],
+  wholesale:["supplier","buyer","horeca"],
+  horeca:   ["supplier","wholesale","b2b"],
+  b2b:      ["buyer","horeca","supplier","wholesale","seller"],
+  seller:   ["supplier","b2b"],
+};
+
+const ROLE_MAP = Object.fromEntries(ROLES.map(r => [r.id, r]));
+
+function score(a, b) {
+  const roleMatch = COMPAT[a.role]?.includes(b.role) ? 50 : 0;
+  const catMatch  = (a.categories || []).filter(c => (b.categories||[]).includes(c)).length * 25;
+  return Math.min(100, roleMatch + catMatch);
+}
+
+// ── UI primitives ─────────────────────────────────────────────────────────────
+
+function Avatar({ initials, color, size=44 }) {
+  return (
+    <div style={{
+      width:size, height:size, borderRadius:"50%",
+      background:`linear-gradient(135deg,${color}cc,${color}44)`,
+      border:`2px solid ${color}`, display:"flex", alignItems:"center",
+      justifyContent:"center", fontSize:size*0.32, fontWeight:800,
+      color:"#fff", flexShrink:0,
+    }}>{initials}</div>
+  );
+}
+
+function RoleBadge({ role }) {
+  const r = ROLE_MAP[role]; if (!r) return null;
+  return (
+    <span style={{
+      background:r.color+"22", color:r.color, border:`1px solid ${r.color}44`,
+      borderRadius:20, padding:"2px 10px", fontSize:11, fontWeight:700,
+      whiteSpace:"nowrap", display:"inline-block",
+    }}>{r.emoji} {r.label}</span>
+  );
+}
+
+function Bar({ pct }) {
+  const c = pct>=75?"#4CAF50":pct>=50?"#F5C518":"#607D8B";
+  return (
+    <div style={{display:"flex",alignItems:"center",gap:8}}>
+      <div style={{flex:1,height:4,borderRadius:2,background:"#ffffff15"}}>
+        <div style={{width:`${pct}%`,height:"100%",borderRadius:2,background:c,transition:"width .5s"}}/>
+      </div>
+      <span style={{fontSize:11,color:c,fontWeight:700,minWidth:30}}>{pct}%</span>
+    </div>
+  );
+}
+
+function Pill({ children, active, color="#F5C518", onClick }) {
+  return (
+    <button onClick={onClick} style={{
+      background: active ? color+"22" : "#ffffff08",
+      border:`1.5px solid ${active ? color : "#ffffff18"}`,
+      borderRadius:20, padding:"5px 13px", cursor:"pointer",
+      color: active ? color : "#999", fontWeight:600, fontSize:12,
+      whiteSpace:"nowrap", flexShrink:0,
+    }}>{children}</button>
+  );
+}
+
+function Btn({ children, onClick, disabled, secondary }) {
+  return (
+    <button onClick={onClick} disabled={disabled} style={{
+      flex:1, padding:"13px", borderRadius:12, border:"none",
+      background: disabled ? "#ffffff15" : secondary ? "#ffffff12" :
+        "linear-gradient(135deg,#F5C518,#E8833A)",
+      color: disabled ? "#555" : secondary ? "#aaa" : "#0D1B2A",
+      fontWeight:800, fontSize:14, cursor: disabled?"default":"pointer",
+    }}>{children}</button>
+  );
+}
+
+function Input({ placeholder, value, onChange, multiline }) {
+  const s = {
+    width:"100%", padding:"12px 14px", borderRadius:12,
+    background:"#ffffff10", border:"1.5px solid #ffffff20",
+    color:"#fff", fontSize:14, outline:"none", resize:"none",
+  };
+  return multiline
+    ? <textarea placeholder={placeholder} value={value} onChange={onChange} rows={3} style={s}/>
+    : <input    placeholder={placeholder} value={value} onChange={onChange} style={s}/>;
+}
+
+// ── Screens ───────────────────────────────────────────────────────────────────
+
+function Welcome({ onStart }) {
+  return (
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
+      <div style={{maxWidth:460,width:"100%",textAlign:"center"}}>
+        <div style={{fontSize:64,marginBottom:20,filter:"drop-shadow(0 0 30px #F5C51888)"}}>🤝</div>
+        <div style={{fontSize:10,letterSpacing:4,color:"#F5C518",fontWeight:800,textTransform:"uppercase",marginBottom:10}}>
+          BUYERS WEEK · 17–18 ИЮНЯ · СПб
+        </div>
+        <h1 style={{fontSize:38,fontWeight:900,color:"#fff",lineHeight:1.1,letterSpacing:-1,marginBottom:14}}>
+          Нетворкинг<br/><span style={{color:"#F5C518"}}>на выставке</span>
+        </h1>
+        <p style={{color:"#8899aa",fontSize:15,lineHeight:1.6,marginBottom:28}}>
+          Найдите нужных партнёров среди 3&nbsp;000+ профессионалов ритейла
+          и договоритесь о встрече прямо на площадке DAA Expo
+        </p>
+        {[["🔍","Умный поиск по роли и категориям"],
+          ["💬","Запрос встречи одним нажатием"],
+          ["📍","Выбор локации на территории выставки"]].map(([icon,text])=>(
+          <div key={text} style={{
+            background:"#ffffff08",border:"1px solid #ffffff12",borderRadius:12,
+            padding:"11px 16px",display:"flex",alignItems:"center",gap:12,marginBottom:8,textAlign:"left",
+          }}>
+            <span style={{fontSize:20}}>{icon}</span>
+            <span style={{color:"#ccc",fontSize:13}}>{text}</span>
+          </div>
+        ))}
+        <button onClick={onStart} style={{
+          marginTop:20,width:"100%",padding:"15px",borderRadius:14,border:"none",
+          background:"linear-gradient(135deg,#F5C518,#E8833A)",
+          color:"#0D1B2A",fontWeight:900,fontSize:16,cursor:"pointer",
+        }}>Создать профиль участника →</button>
+      </div>
+    </div>
+  );
+}
+
+function Setup({ onDone }) {
+  const [step, setStep] = useState(0);
+  const [p, setP] = useState({ name:"", company:"", role:"", categories:[], goal:"" });
+  const upd = patch => setP(prev => ({...prev,...patch}));
+
+  const steps = [
+    // 0 — имя
+    <div key="s0" style={{display:"flex",flexDirection:"column",gap:14}}>
+      <h2 style={{color:"#fff",fontSize:22,fontWeight:800}}>Расскажите о себе</h2>
+      <Input placeholder="Ваше имя и фамилия" value={p.name} onChange={e=>upd({name:e.target.value})}/>
+      <Input placeholder="Компания" value={p.company} onChange={e=>upd({company:e.target.value})}/>
+      <div style={{display:"flex",gap:10}}>
+        <Btn disabled={!p.name||!p.company} onClick={()=>setStep(1)}>Далее →</Btn>
+      </div>
+    </div>,
+
+    // 1 — роль
+    <div key="s1" style={{display:"flex",flexDirection:"column",gap:10}}>
+      <h2 style={{color:"#fff",fontSize:22,fontWeight:800}}>Ваша роль на выставке</h2>
+      {ROLES.map(r=>(
+        <button key={r.id} onClick={()=>upd({role:r.id})} style={{
+          background: p.role===r.id ? r.color+"22" : "#ffffff08",
+          border:`1.5px solid ${p.role===r.id ? r.color : "#ffffff18"}`,
+          borderRadius:12, padding:"13px 14px", cursor:"pointer",
+          display:"flex", alignItems:"center", gap:12, textAlign:"left",
+        }}>
+          <span style={{fontSize:22}}>{r.emoji}</span>
+          <div>
+            <div style={{color:p.role===r.id?r.color:"#ddd",fontWeight:700,fontSize:14}}>{r.label}</div>
+            <div style={{color:"#777",fontSize:12}}>{r.desc}</div>
+          </div>
+        </button>
+      ))}
+      <div style={{display:"flex",gap:10,marginTop:4}}>
+        <Btn secondary onClick={()=>setStep(0)}>← Назад</Btn>
+        <Btn disabled={!p.role} onClick={()=>setStep(2)}>Далее →</Btn>
+      </div>
+    </div>,
+
+    // 2 — категории + цель
+    <div key="s2" style={{display:"flex",flexDirection:"column",gap:12}}>
+      <h2 style={{color:"#fff",fontSize:22,fontWeight:800}}>Интересы и цель</h2>
+      <p style={{color:"#888",fontSize:13}}>Выберите категории (можно несколько)</p>
+      <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+        {CATEGORIES.map(c=>{
+          const on = p.categories.includes(c);
+          return (
+            <button key={c} onClick={()=>upd({categories: on?p.categories.filter(x=>x!==c):[...p.categories,c]})} style={{
+              background: on?"#F5C51822":"#ffffff10",
+              border:`1.5px solid ${on?"#F5C518":"#ffffff20"}`,
+              borderRadius:20, padding:"6px 13px", cursor:"pointer",
+              color: on?"#F5C518":"#bbb", fontWeight:600, fontSize:13,
+            }}>{c}</button>
+          );
+        })}
+      </div>
+      <Input multiline placeholder="Кратко о вашей цели на выставке…" value={p.goal} onChange={e=>upd({goal:e.target.value})}/>
+      <div style={{display:"flex",gap:10}}>
+        <Btn secondary onClick={()=>setStep(1)}>← Назад</Btn>
+        <Btn disabled={p.categories.length===0} onClick={()=>onDone(p)}>Найти партнёров 🚀</Btn>
+      </div>
+    </div>,
+  ];
+
+  return (
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column",alignItems:"center",padding:24}}>
+      <div style={{maxWidth:480,width:"100%",paddingTop:40}}>
+        <div style={{display:"flex",gap:8,marginBottom:28}}>
+          {[0,1,2].map(i=>(
+            <div key={i} style={{flex:1,height:4,borderRadius:2,background:i<=step?"#F5C518":"#ffffff15",transition:"background .3s"}}/>
+          ))}
+        </div>
+        {steps[step]}
+      </div>
+    </div>
+  );
+}
+
+function UserCard({ user, me, onRequest }) {
+  const s = score(me, user);
+  const role = ROLE_MAP[user.role];
+  const [hov, setHov] = useState(false);
+  return (
+    <div
+      onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{
+        background:"#ffffff08",
+        border:`1.5px solid ${hov ? role.color+"55" : "#ffffff12"}`,
+        borderRadius:16, padding:18, display:"flex", flexDirection:"column", gap:12,
+        transform: hov?"translateY(-2px)":"none", transition:"all .2s",
+      }}>
+      <div style={{display:"flex",gap:12,alignItems:"center"}}>
+        <Avatar initials={user.avatar} color={role.color} size={46}/>
+        <div style={{flex:1,minWidth:0}}>
+          <div style={{fontWeight:800,color:"#fff",fontSize:15}}>{user.name}</div>
+          <div style={{color:"#888",fontSize:12,marginTop:2}}>{user.company}</div>
+        </div>
+        {s>=50 && (
+          <div style={{
+            background:s>=75?"#4CAF5022":"#F5C51822",
+            border:`1px solid ${s>=75?"#4CAF5044":"#F5C51844"}`,
+            borderRadius:20,padding:"2px 8px",fontSize:10,fontWeight:800,
+            color:s>=75?"#4CAF50":"#F5C518",whiteSpace:"nowrap",
+          }}>{s>=75?"🔥 Топ":"✓ Совм."}</div>
+        )}
+      </div>
+      <RoleBadge role={user.role}/>
+      <div style={{display:"flex",flexWrap:"wrap",gap:4}}>
+        {user.categories.map(c=>(
+          <span key={c} style={{background:"#ffffff10",borderRadius:6,padding:"2px 8px",fontSize:11,color:"#ccc"}}>{c}</span>
+        ))}
+      </div>
+      <p style={{color:"#bbb",fontSize:13,lineHeight:1.5}}>"{user.goal}"</p>
+      <Bar pct={s}/>
+      <button onClick={()=>onRequest(user)} style={{
+        width:"100%",padding:10,borderRadius:10,
+        border:`1.5px solid ${role.color}55`,background:`${role.color}18`,
+        color:role.color,fontWeight:700,fontSize:13,cursor:"pointer",
+      }}>✉️ Запросить встречу</button>
+    </div>
+  );
+}
+
+function MeetingModal({ target, onBook, onClose }) {
+  const [loc, setLoc] = useState(null);
+  const [time, setTime] = useState(null);
+  return (
+    <div onClick={onClose} style={{position:"fixed",inset:0,background:"#000000bb",display:"flex",alignItems:"flex-end",zIndex:200}}>
+      <div onClick={e=>e.stopPropagation()} style={{
+        background:"#162130",borderRadius:"20px 20px 0 0",
+        padding:24,width:"100%",maxHeight:"88vh",overflowY:"auto",
+        borderTop:"1.5px solid #ffffff20",
+      }}>
+        <div style={{display:"flex",gap:12,alignItems:"center",marginBottom:18}}>
+          <Avatar initials={target.avatar} color={ROLE_MAP[target.role]?.color} size={48}/>
+          <div>
+            <div style={{color:"#fff",fontWeight:800,fontSize:16}}>{target.name}</div>
+            <div style={{color:"#888",fontSize:13}}>{target.company}</div>
+            <RoleBadge role={target.role}/>
+          </div>
+        </div>
+        <div style={{background:"#ffffff08",borderRadius:12,padding:12,marginBottom:16}}>
+          <p style={{color:"#bbb",fontSize:13,lineHeight:1.5}}>"{target.goal}"</p>
+        </div>
+        <p style={{color:"#aaa",fontSize:13,marginBottom:10}}>Выберите локацию на территории выставки:</p>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:8,marginBottom:16}}>
+          {LOCATIONS.map(l=>(
+            <button key={l.id} onClick={()=>setLoc(l)} style={{
+              background:loc?.id===l.id?l.color+"33":"#ffffff08",
+              border:`1.5px solid ${loc?.id===l.id?l.color:"#ffffff15"}`,
+              borderRadius:10,padding:"10px 8px",cursor:"pointer",
+              display:"flex",alignItems:"center",gap:8,textAlign:"left",
+            }}>
+              <span style={{fontSize:18}}>{l.icon}</span>
+              <span style={{fontSize:11,color:loc?.id===l.id?l.color:"#bbb",fontWeight:600,lineHeight:1.3}}>{l.name}</span>
+            </button>
+          ))}
+        </div>
+        {loc && <>
+          <p style={{color:"#aaa",fontSize:13,marginBottom:10}}>Выберите время:</p>
+          <div style={{display:"flex",flexWrap:"wrap",gap:8,marginBottom:16}}>
+            {TIMES.map(t=>(
+              <button key={t} onClick={()=>setTime(t)} style={{
+                background:time===t?"#F5C518":"#ffffff10",
+                border:`1.5px solid ${time===t?"#F5C518":"#ffffff20"}`,
+                borderRadius:8,padding:"6px 12px",cursor:"pointer",
+                color:time===t?"#0D1B2A":"#ccc",fontWeight:700,fontSize:13,
+              }}>{t}</button>
+            ))}
+          </div>
+        </>}
+        <div style={{display:"flex",gap:10}}>
+          <Btn secondary onClick={onClose}>Отмена</Btn>
+          <Btn disabled={!loc||!time} onClick={()=>loc&&time&&onBook(loc,time)}>Назначить →</Btn>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SuccessModal({ meet, onClose }) {
+  return (
+    <div style={{position:"fixed",inset:0,background:"#000000cc",display:"flex",alignItems:"center",justifyContent:"center",zIndex:300,padding:24}}>
+      <div style={{background:"#162130",borderRadius:20,padding:32,textAlign:"center",maxWidth:380,width:"100%",border:"1.5px solid #4CAF5055"}}>
+        <div style={{fontSize:56,marginBottom:12}}>✅</div>
+        <h3 style={{color:"#4CAF50",fontWeight:800,fontSize:20,marginBottom:8}}>Встреча назначена!</h3>
+        <p style={{color:"#bbb",fontSize:14,marginBottom:16}}>Вы встретитесь с <strong style={{color:"#fff"}}>{meet.user.name}</strong></p>
+        <div style={{background:"#ffffff08",borderRadius:12,padding:16,marginBottom:20}}>
+          <div style={{display:"flex",gap:8,alignItems:"center",marginBottom:8}}>
+            <span style={{fontSize:22}}>{meet.location.icon}</span>
+            <div>
+              <div style={{color:meet.location.color,fontWeight:700,fontSize:13}}>{meet.location.name}</div>
+              <div style={{color:"#888",fontSize:12}}>DAA Expo · {meet.date}</div>
+            </div>
+          </div>
+          <div style={{color:"#F5C518",fontWeight:800,fontSize:22}}>🕐 {meet.time}</div>
+        </div>
+        <button onClick={onClose} style={{
+          width:"100%",padding:14,borderRadius:12,border:"none",
+          background:"linear-gradient(135deg,#F5C518,#E8833A)",
+          color:"#0D1B2A",fontWeight:900,fontSize:15,cursor:"pointer",
+        }}>Отлично! 🎉</button>
+      </div>
+    </div>
+  );
+}
+
+function MeetingsList({ meetings, onBack }) {
+  return (
+    <div style={{minHeight:"100vh"}}>
+      <div style={{background:"#111f2e",borderBottom:"1px solid #ffffff12",padding:"14px 20px",display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:100}}>
+        <button onClick={onBack} style={{background:"none",border:"none",color:"#F5C518",fontSize:22,cursor:"pointer"}}>←</button>
+        <div style={{color:"#fff",fontWeight:800,fontSize:16}}>Мои встречи</div>
+      </div>
+      <div style={{padding:20,display:"flex",flexDirection:"column",gap:14}}>
+        {meetings.length===0 ? (
+          <div style={{textAlign:"center",padding:60,color:"#555"}}>
+            <div style={{fontSize:48}}>📅</div>
+            <p style={{marginTop:12,color:"#666"}}>Встреч пока нет.<br/>Найдите партнёров и назначьте встречу!</p>
+            <button onClick={onBack} style={{marginTop:20,background:"linear-gradient(135deg,#F5C518,#E8833A)",border:"none",borderRadius:12,padding:"12px 24px",color:"#0D1B2A",fontWeight:800,cursor:"pointer"}}>
+              Найти партнёров
+            </button>
+          </div>
+        ) : meetings.map(m=>(
+          <div key={m.id} style={{background:"#ffffff08",border:"1px solid #ffffff12",borderRadius:16,padding:18,display:"flex",flexDirection:"column",gap:12}}>
+            <div style={{display:"flex",gap:12,alignItems:"center"}}>
+              <Avatar initials={m.user.avatar} color={ROLE_MAP[m.user.role]?.color} size={42}/>
+              <div>
+                <div style={{color:"#fff",fontWeight:800}}>{m.user.name}</div>
+                <div style={{color:"#888",fontSize:12}}>{m.user.company}</div>
+                <RoleBadge role={m.user.role}/>
+              </div>
+            </div>
+            <div style={{background:m.location.color+"18",border:`1px solid ${m.location.color}33`,borderRadius:12,padding:"12px 14px",display:"flex",alignItems:"center",gap:12}}>
+              <span style={{fontSize:22}}>{m.location.icon}</span>
+              <div>
+                <div style={{color:m.location.color,fontWeight:700,fontSize:13}}>{m.location.name}</div>
+                <div style={{color:"#F5C518",fontWeight:800,fontSize:18}}>🕐 {m.time} · {m.date}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MainFeed({ me, meetings, onRequest, onShowMeetings }) {
+  const [filterRole, setFilterRole] = useState("all");
+  const [filterCat,  setFilterCat]  = useState("all");
+  const [q, setQ] = useState("");
+
+  const list = DEMO_USERS.filter(u=>{
+    if(filterRole!=="all" && u.role!==filterRole) return false;
+    if(filterCat!=="all" && !u.categories.includes(filterCat)) return false;
+    if(q && !u.name.toLowerCase().includes(q.toLowerCase()) &&
+           !u.company.toLowerCase().includes(q.toLowerCase()) &&
+           !u.goal.toLowerCase().includes(q.toLowerCase())) return false;
+    return true;
+  }).sort((a,b)=>score(me,b)-score(me,a));
+
+  const myInitials = me.name ? me.name.split(" ").map(n=>n[0]).join("") : "Я";
+
+  return (
+    <div style={{minHeight:"100vh",display:"flex",flexDirection:"column"}}>
+      {/* Header */}
+      <div style={{background:"#111f2e",borderBottom:"1px solid #ffffff12",padding:"13px 18px",display:"flex",alignItems:"center",gap:12,position:"sticky",top:0,zIndex:100}}>
+        <div style={{fontSize:20}}>🤝</div>
+        <div style={{flex:1}}>
+          <div style={{color:"#F5C518",fontSize:9,fontWeight:800,letterSpacing:3,textTransform:"uppercase"}}>Buyers Week · 17–18 июня</div>
+          <div style={{color:"#fff",fontWeight:800,fontSize:15}}>Нетворкинг</div>
+        </div>
+        <button onClick={onShowMeetings} style={{
+          background:meetings.length>0?"#F5C51822":"#ffffff10",
+          border:`1.5px solid ${meetings.length>0?"#F5C518":"#ffffff20"}`,
+          borderRadius:20,padding:"5px 12px",cursor:"pointer",
+          color:meetings.length>0?"#F5C518":"#aaa",fontWeight:700,fontSize:12,
+        }}>📅 {meetings.length>0?`Встречи (${meetings.length})`:"Встречи"}</button>
+      </div>
+
+      {/* My profile strip */}
+      {me.role && (
+        <div style={{background:"#0f1e2d",borderBottom:"1px solid #ffffff10",padding:"10px 18px",display:"flex",alignItems:"center",gap:10}}>
+          <Avatar initials={myInitials} color={ROLE_MAP[me.role]?.color} size={34}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{color:"#fff",fontWeight:700,fontSize:13,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{me.name} · {me.company}</div>
+            <RoleBadge role={me.role}/>
+          </div>
+        </div>
+      )}
+
+      {/* Filters */}
+      <div style={{padding:"14px 18px",display:"flex",flexDirection:"column",gap:10}}>
+        <input
+          placeholder="🔍 Поиск по имени, компании, цели…"
+          value={q} onChange={e=>setQ(e.target.value)}
+          style={{width:"100%",padding:"11px 14px",borderRadius:12,background:"#ffffff10",border:"1.5px solid #ffffff20",color:"#fff",fontSize:14,outline:"none"}}
+        />
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:4}}>
+          <Pill active={filterRole==="all"} onClick={()=>setFilterRole("all")}>Все роли</Pill>
+          {ROLES.map(r=>(
+            <Pill key={r.id} active={filterRole===r.id} onClick={()=>setFilterRole(r.id)}>{r.emoji} {r.label.split(" / ")[0]}</Pill>
+          ))}
+        </div>
+        <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:4}}>
+          <Pill active={filterCat==="all"} color="#E8833A" onClick={()=>setFilterCat("all")}>Все категории</Pill>
+          {CATEGORIES.map(c=>(
+            <Pill key={c} active={filterCat===c} color="#E8833A" onClick={()=>setFilterCat(c)}>{c}</Pill>
+          ))}
+        </div>
+        <div style={{color:"#666",fontSize:12}}>{list.length} участников · сортировка по совместимости</div>
+      </div>
+
+      {/* Cards */}
+      <div style={{padding:"0 18px 80px",display:"flex",flexDirection:"column",gap:14}}>
+        {list.map(u=><UserCard key={u.id} user={u} me={me} onRequest={onRequest}/>)}
+        {list.length===0 && (
+          <div style={{textAlign:"center",padding:50,color:"#555"}}>
+            <div style={{fontSize:48}}>🔍</div>
+            <p style={{marginTop:12}}>Никого не найдено. Попробуйте другой фильтр.</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Root ──────────────────────────────────────────────────────────────────────
+
+function App() {
+  const [screen,  setScreen]  = useState("welcome"); // welcome | setup | main | meetings
+  const [me,      setMe]      = useState(null);
+  const [target,  setTarget]  = useState(null);
+  const [meetings,setMeetings]= useState([]);
+  const [booked,  setBooked]  = useState(null);
+
+  function handleBook(loc, time) {
+    const m = { id:Date.now(), user:target, location:loc, time, date:"17 июня 2026" };
+    setMeetings(prev=>[...prev, m]);
+    setBooked(m);
+    setTarget(null);
+  }
+
+  if (screen==="welcome") return <Welcome onStart={()=>setScreen("setup")}/>;
+  if (screen==="setup")   return <Setup   onDone={p=>{ setMe(p); setScreen("main"); }}/>;
+  if (screen==="meetings")return <MeetingsList meetings={meetings} onBack={()=>setScreen("main")}/>;
+
+  return (
+    <>
+      <MainFeed
+        me={me || {name:"",company:"",role:"buyer",categories:[]}}
+        meetings={meetings}
+        onRequest={setTarget}
+        onShowMeetings={()=>setScreen("meetings")}
+      />
+      {target && <MeetingModal target={target} onBook={handleBook} onClose={()=>setTarget(null)}/>}
+      {booked  && <SuccessModal meet={booked} onClose={()=>setBooked(null)}/>}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
